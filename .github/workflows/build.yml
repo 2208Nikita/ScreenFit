@@ -4,7 +4,7 @@ on:
   push:
     branches: [ main, master ]
   workflow_dispatch:
-  
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -12,11 +12,20 @@ jobs:
       - name: Получить исходники
         uses: actions/checkout@v4
 
-      - name: Найти проект Android
+      - name: Найти или распаковать проект Android
         id: project
         shell: bash
         run: |
           FILE="$(find . -name settings.gradle.kts -not -path '*/.gradle/*' -print -quit)"
+          if [ -z "$FILE" ]; then
+            ZIP="$(find . -type f -iname '*.zip' -not -path '*/.git/*' -print -quit)"
+            if [ -n "$ZIP" ]; then
+              DEST="$RUNNER_TEMP/android-project"
+              mkdir -p "$DEST"
+              unzip -q "$ZIP" -d "$DEST"
+              FILE="$(find "$DEST" -name settings.gradle.kts -not -path '*/.gradle/*' -print -quit)"
+            fi
+          fi
           if [ -z "$FILE" ]; then
             echo "Файлы проекта не загружены в репозиторий" >&2
             exit 1
